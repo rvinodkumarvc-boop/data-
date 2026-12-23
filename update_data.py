@@ -3,7 +3,7 @@ import os
 import pandas as pd
 
 # Reads SHEET_ID safely from GitHub Secrets
-SHEET_ID = os.environ["1iDWVvMc5dmqKD4Jx1xuqBkpVlraTyI_cdrh9ShrFpSw"]
+SHEET_ID = os.environ["SHEET_ID"]
 url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=xlsx"
 
 # 1. Read both tables from Scat_Reason_View (exact layout from your screenshot)
