@@ -17,10 +17,12 @@
         <select id="categoryFilter">
           <option value="ALL">All Categories</option>
         </select>
+        <select id="reasonFilter">
+          <option value="ALL">All Reasons</option>
+        </select>
         <select id="profileFilter">
           <option value="ALL">All Profiles</option>
         </select>
-        <input type="text" id="searchBox" placeholder="Search reason..." />
       </div>
     </header>
 
@@ -78,6 +80,7 @@
 
     function populateFilters(data) {
       const catSelect = document.getElementById("categoryFilter");
+      const reasonSelect = document.getElementById("reasonFilter");
       const profSelect = document.getElementById("profileFilter");
 
       [...new Set(data.map(d => d.analytic_super_category).filter(Boolean))].sort().forEach(cat => {
@@ -85,6 +88,13 @@
         opt.value = cat;
         opt.textContent = cat;
         catSelect.appendChild(opt);
+      });
+
+      [...new Set(data.map(d => d.reason).filter(Boolean))].sort().forEach(reason => {
+        const opt = document.createElement("option");
+        opt.value = reason;
+        opt.textContent = reason;
+        reasonSelect.appendChild(opt);
       });
 
       [...new Set(data.map(d => d.service_profile).filter(Boolean))].sort().forEach(prof => {
@@ -95,20 +105,20 @@
       });
 
       catSelect.addEventListener("change", applyFilters);
+      reasonSelect.addEventListener("change", applyFilters);
       profSelect.addEventListener("change", applyFilters);
-      document.getElementById("searchBox").addEventListener("input", applyFilters);
     }
 
     function applyFilters() {
       const cat = document.getElementById("categoryFilter").value;
+      const reason = document.getElementById("reasonFilter").value;
       const prof = document.getElementById("profileFilter").value;
-      const search = document.getElementById("searchBox").value.toLowerCase().trim();
 
       const filtered = allData.filter(d => {
         const matchCat = cat === "ALL" || d.analytic_super_category === cat;
+        const matchReason = reason === "ALL" || d.reason === reason;
         const matchProf = prof === "ALL" || d.service_profile === prof;
-        const matchSearch = !search || (d.reason || "").toLowerCase().includes(search);
-        return matchCat && matchProf && matchSearch;
+        return matchCat && matchReason && matchProf;
       });
 
       render(filtered);
