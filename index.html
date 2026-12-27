@@ -83,6 +83,7 @@
       <select id="reasonFilter"><option value="ALL">Reason (All)</option></select>
       <select id="profileFilter"><option value="ALL">Service Profile (All)</option></select>
       <select id="returnTypeFilter"><option value="ALL">Return Type (All)</option></select>
+      <select id="sellerIdFilter"><option value="ALL">Seller ID (All)</option></select>
     </div>
 
     <div class="cards">
@@ -119,7 +120,7 @@
       <div class="table-wrapper">
         <table class="detail-table">
           <thead>
-            <tr><th>Month</th><th>Category</th><th>Reason</th><th>Service Profile</th><th>Return Type</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
+            <tr><th>Month</th><th>Category</th><th>Reason</th><th>Service Profile</th><th>Return Type</th><th>Seller ID</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
           </thead>
           <tbody id="tableBody"></tbody>
         </table>
@@ -263,6 +264,7 @@
       fillSelect("reasonFilter", data.map(d => d.reason));
       fillSelect("profileFilter", data.map(d => d.service_profile));
       fillSelect("returnTypeFilter", data.map(d => d.return_type));
+      fillSelect("sellerIdFilter", data.map(d => d.seller_id));
     }
 
     function applyFilters() {
@@ -271,13 +273,15 @@
       const reason = document.getElementById("reasonFilter").value;
       const prof = document.getElementById("profileFilter").value;
       const ret = document.getElementById("returnTypeFilter").value;
+      const sid = document.getElementById("sellerIdFilter").value;
 
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
         (reason === "ALL" || d.reason === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
-        (ret === "ALL" || d.return_type === ret)
+        (ret === "ALL" || d.return_type === ret) &&
+        (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
       );
       render(filtered);
     }
@@ -303,6 +307,7 @@
           <td>${d.reason ?? "-"}</td>
           <td>${d.service_profile ?? "-"}</td>
           <td>${d.return_type ?? "N/A"}</td>
+          <td>${d.seller_id ?? "N/A"}</td>
           <td>${Number(d.total_claims || 0).toLocaleString("en-IN")}</td>
           <td>${Number(d.total_units || 0).toLocaleString("en-IN")}</td>
           <td>${Number(d.total_payout || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
