@@ -80,7 +80,7 @@
     <div class="filter-bar">
       <select id="categoryFilter"><option value="ALL">Super Cat (All)</option></select>
       <select id="monthFilter"><option value="ALL">Month (All)</option></select>
-      <select id="reasonFilter"><option value="ALL">Reason (All)</option></select>
+      <select id="reasonFilter"><option value="ALL">Reason2 (All)</option></select>
       <select id="profileFilter"><option value="ALL">Service Profile (All)</option></select>
       <select id="returnTypeFilter"><option value="ALL">Return Type (All)</option></select>
      <select id="sellerIdFilter"><option value="ALL">Seller ID (All)</option></select>
@@ -120,7 +120,7 @@
       <div class="table-wrapper">
         <table class="detail-table">
           <thead>
-            <tr><th>Month</th><th>Category</th><th>Reason</th><th>Service Profile</th><th>Return Type</th><th>Seller ID</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
+            <tr><th>Month</th><th>Category</th><th>Reason2</th><th>Service Profile</th><th>Return Type</th><th>Seller ID</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
           </thead>
           <tbody id="tableBody"></tbody>
         </table>
@@ -304,7 +304,7 @@
         <tr>
           <td>${d.month ?? "-"}</td>
           <td>${d.analytic_super_category ?? "-"}</td>
-          <td>${d.reason ?? "-"}</td>
+          <td>${d.reason2 ?? "-"}</td>
           <td>${d.service_profile ?? "-"}</td>
           <td>${d.return_type ?? "N/A"}</td>
           <td>${d.seller_id ?? "N/A"}</td>
