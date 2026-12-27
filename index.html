@@ -6,7 +6,7 @@
   <title>SPF Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #f1f5f9; color: #0f172a; min-height: 100vh; }
 
     .top-nav { background: #ffffff; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: center; align-items: center; gap: 28px; padding: 0 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.04); overflow-x: auto; }
@@ -128,7 +128,7 @@
     </div>
 
     <div id="tab-sellers" class="tab-panel">
-      <div class="section-title">Seller &amp; Brand Monthly Payout %</div>
+      <div class="section-title">Seller &amp; Brand Monthly Payout % (Nov)</div>
       <div class="seller-toolbar">
         <span id="sellerStatus">Loading seller data...</span>
         <input id="sellerSearch" type="text" placeholder="Search Seller Name, Brand, or Seller ID..." />
@@ -153,10 +153,13 @@
     const BAR_COLORS = ["#1565c0","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#f97316","#6366f1","#14b8a6","#84cc16","#e11d48"];
 
     function formatMonthLabel(ym) {
-      if (!ym || !ym.includes("-")) return ym || "-";
-      const [y, m] = ym.split("-");
-      const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sept","Oct","Nov","Dec"];
-      return `${names[Number(m) - 1]}'${y.slice(2)}`;
+      if (!ym) return "-";
+      if (/^\d{4}-\d{2}$/.test(String(ym).trim())) {
+        const [y, m] = String(ym).trim().split("-");
+        const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sept","Oct","Nov","Dec"];
+        return `${names[Number(m) - 1]}'${y.slice(2)}`;
+      }
+      return String(ym);
     }
 
     function switchTab(tabId, btn) {
@@ -194,6 +197,10 @@
           return;
         }
         sellerMonthlyData = await res.json();
+        // Consider ONLY November columns
+        sellerMonthlyData.months = (sellerMonthlyData.months || []).filter(m =>
+          String(m).toLowerCase().includes("nov") || String(m).includes("-11")
+        );
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
           renderSellerTables(e.target.value.trim().toLowerCase());
