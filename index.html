@@ -83,7 +83,7 @@
       <select id="reasonFilter"><option value="ALL">Reason2 (All)</option></select>
       <select id="profileFilter"><option value="ALL">Service Profile (All)</option></select>
       <select id="returnTypeFilter"><option value="ALL">Return Type (All)</option></select>
-     <select id="sellerIdFilter"><option value="ALL">Seller ID (All)</option></select>
+      <select id="sellerIdFilter"><option value="ALL">Seller ID (All)</option></select>
     </div>
 
     <div class="cards">
@@ -93,7 +93,7 @@
     </div>
 
     <div id="tab-spf" class="tab-panel active">
-      <div class="section-title">Reason wise payout</div>
+      <div class="section-title">Reason2 wise payout</div>
       <div class="table-wrapper"><table class="blue-pivot" id="reasonPivotTable"></table></div>
       <div class="section-title">SC wise payout</div>
       <div class="table-wrapper"><table class="blue-pivot" id="scPivotTable"></table></div>
@@ -110,7 +110,7 @@
           <div class="chart-box"><canvas id="categoryChart"></canvas></div>
         </div>
         <div class="chart-card">
-          <h2>Reason Wise Payout (₹ Lakhs)</h2>
+          <h2>Reason2 Wise Payout (₹ Lakhs)</h2>
           <div class="chart-box"><canvas id="reasonChart"></canvas></div>
         </div>
       </div>
@@ -261,7 +261,7 @@
     function populateFilters(data) {
       fillSelect("categoryFilter", data.map(d => d.analytic_super_category));
       fillSelect("monthFilter", data.map(d => d.month));
-      fillSelect("reasonFilter", data.map(d => d.reason));
+      fillSelect("reasonFilter", data.map(d => d.reason2));
       fillSelect("profileFilter", data.map(d => d.service_profile));
       fillSelect("returnTypeFilter", data.map(d => d.return_type));
       fillSelect("sellerIdFilter", data.map(d => d.seller_id));
@@ -278,7 +278,7 @@
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
-        (reason === "ALL" || d.reason === reason) &&
+        (reason === "ALL" || d.reason2 === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
         (ret === "ALL" || d.return_type === ret) &&
         (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
@@ -296,7 +296,7 @@
       document.getElementById("totalPayout").textContent = "₹" + payout.toLocaleString("en-IN", { maximumFractionDigits: 2 });
       document.getElementById("last-status").textContent = `Showing ${data.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} summarized groups`;
 
-      renderPivotTable(data, "reason", "Reason", "reasonPivotTable");
+      renderPivotTable(data, "reason2", "Reason2", "reasonPivotTable");
       renderPivotTable(data, "analytic_super_category", "Super Category", "scPivotTable");
       try { renderCharts(data); } catch (e) { console.warn("Charts skipped:", e); }
 
@@ -346,7 +346,7 @@
     function renderCharts(data) {
       const monthPayout = {}, monthClaims = {}, catMap = {}, reasonMap = {};
       data.forEach(d => {
-        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason || "N/A";
+        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason2 || "N/A";
         const val = Number(d.total_payout) || 0, clm = Number(d.total_claims) || 0;
         monthPayout[m] = (monthPayout[m] || 0) + val;
         monthClaims[m] = (monthClaims[m] || 0) + clm;
