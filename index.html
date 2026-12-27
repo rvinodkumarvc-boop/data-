@@ -214,28 +214,30 @@
         console.warn("Seller monthly tab skipped:", err);
       }
     }
+function renderPivotTable(data, keyField, keyLabel, tableId) {
+      const months = [...new Set(data.map(d => d.month).filter(Boolean))].sort();
+      const pivot = {}, monthTotals = {};
+      months.forEach(m => (monthTotals[m] = 0));
 
-    function renderSellerTables(query) {
-      const { months = [], sellers = [] } = sellerMonthlyData;
-      const filtered = query
-        ? sellers.filter(r =>
-            String(r.name || "").toLowerCase().includes(query) ||
-            String(r.seller_id || "").toLowerCase().includes(query)
-          )
-        : sellers;
+      data.forEach(d => {
+        const key = d[keyField] || "N/A", m = d.month, val = Number(d.total_payout) || 0;
+        if (!pivot[key]) pivot[key] = {};
+        pivot[key][m] = (pivot[key][m] || 0) + val;
+        if (m) monthTotals[m] += val;
+      });
 
-      document.getElementById("sellerPctTable").innerHTML = `
+      const sortedKeys = Object.keys(pivot).sort((a, b) =>
+        Object.values(pivot[b]).reduce((s, v) => s + v, 0) - Object.values(pivot[a]).reduce((s, v) => s + v, 0)
+      );
+
+      document.getElementById(tableId).innerHTML = `
         <thead>
-          <tr><th>Seller Name</th><th>Seller ID</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
+          <tr class="sub-banner"><th colspan="${months.length + 1}">Month / SPF_Payout (₹)</th></tr>
+          <tr><th>${keyLabel}</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
         </thead>
         <tbody>
-          ${filtered.map(r => `
-            <tr>
-              <td><strong>${r.name ?? "-"}</strong></td>
-              <td>${r.seller_id ?? "-"}</td>
-              ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
-            </tr>
-          `).join("")}
+          ${sortedKeys.map(key => `<tr><td>${key}</td>${months.map(m => `<td>₹${(pivot[key][m] || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`).join("")}</tr>`).join("")}
+          <tr class="grand-total"><td>Grand total</td>${months.map(m => `<td>₹${monthTotals[m].toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`).join("")}</tr>
         </tbody>
       `;
 
