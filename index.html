@@ -329,12 +329,12 @@
 
       document.getElementById(tableId).innerHTML = `
         <thead>
-          <tr class="sub-banner"><th colspan="${months.length + 1}">Month / SPF_Payout (₹)</th></tr>
+          <tr class="sub-banner"><th colspan="${months.length + 1}">Month / SPF_Payout (Cr / 10^7)</th></tr>
           <tr><th>${keyLabel}</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
         </thead>
         <tbody>
-          ${sortedKeys.map(key => `<tr><td>${key}</td>${months.map(m => `<td>₹${(pivot[key][m] || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`).join("")}</tr>`).join("")}
-          <tr class="grand-total"><td>Grand total</td>${months.map(m => `<td>₹${monthTotals[m].toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`).join("")}</tr>
+          ${sortedKeys.map(key => `<tr><td>${key}</td>${months.map(m => `<td>${((pivot[key][m] || 0) / 1e7).toFixed(6)}</td>`).join("")}</tr>`).join("")}
+          <tr class="grand-total"><td>Grand total</td>${months.map(m => `<td>${(monthTotals[m] / 1e7).toFixed(6)}</td>`).join("")}</tr>
         </tbody>
       `;
     }
