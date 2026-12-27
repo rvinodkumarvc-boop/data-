@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPF Dashboard</title>
+  <title>SPF Dashboard (Nov'26)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -68,12 +68,12 @@
     <button class="nav-tab active" onclick="switchTab('spf', this)">SPF Payout Matrix</button>
     <button class="nav-tab" onclick="switchTab('charts', this)">Category, Reason &amp; Trend Charts</button>
     <button class="nav-tab" onclick="switchTab('details', this)">Detailed Data</button>
-    <button class="nav-tab" onclick="switchTab('sellers', this)">Seller &amp; Brand %</button>
+    <button class="nav-tab" onclick="switchTab('sellers', this)">Seller Payout</button>
   </nav>
 
   <div class="container">
     <div class="banner">
-      <h1 id="dashboardTitle">SPF Dashboard</h1>
+      <h1 id="dashboardTitle">SPF Dashboard (Nov'26)</h1>
       <p id="last-status">Loading data...</p>
     </div>
 
@@ -128,18 +128,12 @@
     </div>
 
     <div id="tab-sellers" class="tab-panel">
-      <div class="section-title">Seller &amp; Brand Monthly Payout % (Nov)</div>
+      <div class="section-title">Seller Monthly Payout (Nov'26)</div>
       <div class="seller-toolbar">
         <span id="sellerStatus">Loading seller data...</span>
-        <input id="sellerSearch" type="text" placeholder="Search Seller Name, Brand, or Seller ID..." />
+        <input id="sellerSearch" type="text" placeholder="Search Seller Name or Seller ID..." />
       </div>
 
-      <div id="brandSection" style="display:none;">
-        <div class="section-title" style="font-size:1.05rem;">Brand Payout % of GMV</div>
-        <div class="table-wrapper"><table class="detail-table" id="brandPctTable"></table></div>
-      </div>
-
-      <div class="section-title" style="font-size:1.05rem; margin-top:20px;">Seller Wise Payout %</div>
       <div class="table-wrapper"><table class="detail-table" id="sellerPctTable"></table></div>
     </div>
   </div>
@@ -147,8 +141,9 @@
   <script>
     const DATA_URL = "./data/dashboard_data.json";
     const SELLER_DATA_URL = "./data/seller_monthly.json";
+    const TARGET_MONTH = "2026-11";
     let allData = [];
-    let sellerMonthlyData = { months: [], sellers: [], brands: [] };
+    let sellerMonthlyData = { months: [], sellers: [] };
     let trendChartInstance = null, categoryChartInstance = null, reasonChartInstance = null;
     const BAR_COLORS = ["#1565c0","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#f97316","#6366f1","#14b8a6","#84cc16","#e11d48"];
 
@@ -174,7 +169,10 @@
       try {
         const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${DATA_URL}`);
-        allData = await res.json();
+        const rawData = await res.json();
+
+        // Keep ONLY November 2026 data
+        allData = rawData.filter(d => d.month === TARGET_MONTH);
 
         const months = [...new Set(allData.map(d => d.month).filter(Boolean))].sort();
         if (months.length === 1) document.getElementById("dashboardTitle").textContent = `SPF Dashboard (${formatMonthLabel(months[0])})`;
@@ -197,10 +195,16 @@
           return;
         }
         sellerMonthlyData = await res.json();
-        // Consider ONLY November columns
-        sellerMonthlyData.months = (sellerMonthlyData.months || []).filter(m =>
-          String(m).toLowerCase().includes("nov") || String(m).includes("-11")
+        const allMonths = sellerMonthlyData.months || [];
+        let novMonths = allMonths.filter(m =>
+          String(m).toLowerCase().includes("nov'26") || String(m).toLowerCase().includes("nov-26")
         );
+        if (novMonths.length === 0) {
+          novMonths = allMonths.filter(m =>
+            String(m).toLowerCase().includes("nov") || String(m).includes("-11")
+          );
+        }
+        sellerMonthlyData.months = novMonths;
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
           renderSellerTables(e.target.value.trim().toLowerCase());
@@ -212,46 +216,31 @@
     }
 
     function renderSellerTables(query) {
-      const { months = [], sellers = [], brands = [] } = sellerMonthlyData;
-      const filterRows = rows => query
-        ? rows.filter(r =>
+      const { months = [], sellers = [] } = sellerMonthlyData;
+      const filtered = query
+        ? sellers.filter(r =>
             String(r.name || "").toLowerCase().includes(query) ||
             String(r.seller_id || "").toLowerCase().includes(query)
           )
-        : rows;
+        : sellers;
 
-      const draw = (rows, tableId, nameLabel) => {
-        const filtered = filterRows(rows);
-        document.getElementById(tableId).innerHTML = `
-          <thead>
-            <tr><th>${nameLabel}</th><th>Seller ID</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
-          </thead>
-          <tbody>
-            ${filtered.map(r => `
-              <tr>
-                <td><strong>${r.name ?? "-"}</strong></td>
-                <td>${r.seller_id ?? "-"}</td>
-                ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
-              </tr>
-            `).join("")}
-          </tbody>
-        `;
-        return filtered.length;
-      };
+      document.getElementById("sellerPctTable").innerHTML = `
+        <thead>
+          <tr><th>Seller Name</th><th>Seller ID</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
+        </thead>
+        <tbody>
+          ${filtered.map(r => `
+            <tr>
+              <td><strong>${r.name ?? "-"}</strong></td>
+              <td>${r.seller_id ?? "-"}</td>
+              ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
 
-      const brandSection = document.getElementById("brandSection");
-      let shownBrands = 0;
-      if (brands.length > 0) {
-        brandSection.style.display = "block";
-        shownBrands = draw(brands, "brandPctTable", "Brand");
-      } else {
-        brandSection.style.display = "none";
-      }
-
-      const shownSellers = draw(sellers, "sellerPctTable", "Seller Name");
       document.getElementById("sellerStatus").textContent =
-        `Showing ${shownSellers.toLocaleString("en-IN")} of ${sellers.length.toLocaleString("en-IN")} sellers` +
-        (brands.length ? ` | ${shownBrands.toLocaleString("en-IN")} of ${brands.length.toLocaleString("en-IN")} brands` : "");
+        `Showing ${filtered.length.toLocaleString("en-IN")} of ${sellers.length.toLocaleString("en-IN")} sellers`;
     }
 
     function fillSelect(id, values) {
