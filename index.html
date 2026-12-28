@@ -345,8 +345,8 @@
           <tr><th>${keyLabel}</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
         </thead>
         <tbody>
-          ${sortedKeys.map(key => `<tr><td>${key}</td>${months.map(m => `<td>${((pivot[key][m] || 0) / 1e7).toFixed(6)}</td>`).join("")}</tr>`).join("")}
-          <tr class="grand-total"><td>Grand total</td>${months.map(m => `<td>${(monthTotals[m] / 1e7).toFixed(6)}</td>`).join("")}</tr>
+          ${sortedKeys.map(key => `<tr><td>${key}</td>${months.map(m => `<td>${((pivot[key][m] || 0) / 1e7).toFixed(2)}</td>`).join("")}</tr>`).join("")}
+          <tr class="grand-total"><td>Grand total</td>${months.map(m => `<td>${(monthTotals[m] / 1e7).toFixed(2)}</td>`).join("")}</tr>
         </tbody>
       `;
     }
