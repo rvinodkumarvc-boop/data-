@@ -141,6 +141,7 @@
   <script>
     const DATA_URL = "./data/dashboard_data.json";
     const SELLER_DATA_URL = "./data/seller_monthly.json";
+    const REASON_HISTORY_URL = "./data/reason_history.json";
     const TARGET_MONTH = "2026-11";
     let allData = [];
     let sellerMonthlyData = { months: [], sellers: [] };
@@ -171,8 +172,19 @@
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${DATA_URL}`);
         const rawData = await res.json();
 
-        // Keep ONLY November 2026 data
-        allData = rawData.filter(d => d.month === TARGET_MONTH);
+        // Keep November 2026 detailed data
+        const novData = rawData.filter(d => d.month === TARGET_MONTH);
+
+        // Load Jan'26 - Oct'26 Reason2 history from Scat_Reason_View (optional)
+        let histData = [];
+        try {
+          const hRes = await fetch(`${REASON_HISTORY_URL}?v=${Date.now()}`);
+          if (hRes.ok) histData = await hRes.json();
+        } catch (e) {
+          console.warn("No reason_history.json loaded:", e);
+        }
+
+        allData = [...histData, ...novData];
 
         const months = [...new Set(allData.map(d => d.month).filter(Boolean))].sort();
         if (months.length === 1) document.getElementById("dashboardTitle").textContent = `SPF Dashboard (${formatMonthLabel(months[0])})`;
