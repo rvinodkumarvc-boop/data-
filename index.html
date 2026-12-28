@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPF Dashboard (Nov'26)</title>
+  <title>SPF Dashboard (Jan'26 - Nov'26)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -73,7 +73,7 @@
 
   <div class="container">
     <div class="banner">
-      <h1 id="dashboardTitle">SPF Dashboard (Nov'26)</h1>
+      <h1 id="dashboardTitle">SPF Dashboard (Jan'26 - Nov'26)</h1>
       <p id="last-status">Loading data...</p>
     </div>
 
@@ -128,7 +128,7 @@
     </div>
 
     <div id="tab-sellers" class="tab-panel">
-      <div class="section-title">Seller Monthly Payout (Nov'26)</div>
+      <div class="section-title">Seller Monthly Payout (Jan'26 - Nov'26)</div>
       <div class="seller-toolbar">
         <span id="sellerStatus">Loading seller data...</span>
         <input id="sellerSearch" type="text" placeholder="Search Seller Name or Seller ID..." />
@@ -218,15 +218,11 @@
         }
         sellerMonthlyData = await res.json();
         const allMonths = sellerMonthlyData.months || [];
-        let novMonths = allMonths.filter(m =>
-          String(m).toLowerCase().includes("nov'26") || String(m).toLowerCase().includes("nov-26")
-        );
-        if (novMonths.length === 0) {
-          novMonths = allMonths.filter(m =>
-            String(m).toLowerCase().includes("nov") || String(m).includes("-11")
-          );
-        }
-        sellerMonthlyData.months = novMonths;
+        // Keep Jan'26 through Nov'26
+        sellerMonthlyData.months = allMonths.filter(m => {
+          const ml = String(m).toLowerCase();
+          return ml.includes("26") || ml.startsWith("2026-");
+        });
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
           renderSellerTables(e.target.value.trim().toLowerCase());
