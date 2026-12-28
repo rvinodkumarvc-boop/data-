@@ -310,7 +310,7 @@
 
       document.getElementById("totalClaims").textContent = claims.toLocaleString("en-IN");
       document.getElementById("totalUnits").textContent = units.toLocaleString("en-IN");
-      document.getElementById("totalPayout").textContent = "₹" + payout.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+       document.getElementById("totalPayout").textContent = "₹" + (payout / 1e7).toFixed(2) + " Cr";
       document.getElementById("last-status").textContent = `Showing ${data.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} summarized groups`;
 
       // Exclude placeholder "N/A" history rows from the opposite pivot table so nothing double-counts
