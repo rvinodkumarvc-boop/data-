@@ -142,6 +142,7 @@
     const DATA_URL = "./data/dashboard_data.json";
     const SELLER_DATA_URL = "./data/seller_monthly.json";
     const REASON_HISTORY_URL = "./data/reason_history.json";
+    const SC_HISTORY_URL = "./data/sc_history.json";
     const TARGET_MONTH = "2026-11";
     let allData = [];
     let sellerMonthlyData = { months: [], sellers: [] };
@@ -184,7 +185,16 @@
           console.warn("No reason_history.json loaded:", e);
         }
 
-        allData = [...histData, ...novData];
+        // Load Jan'26 - Oct'26 Super Category history from Scat_Reason_View (C38:Q63)
+        let scHistData = [];
+        try {
+          const scRes = await fetch(`${SC_HISTORY_URL}?v=${Date.now()}`);
+          if (scRes.ok) scHistData = await scRes.json();
+        } catch (e) {
+          console.warn("No sc_history.json loaded:", e);
+        }
+
+        allData = [...histData, ...scHistData, ...novData];
 
         const months = [...new Set(allData.map(d => d.month).filter(Boolean))].sort();
         if (months.length === 1) document.getElementById("dashboardTitle").textContent = `SPF Dashboard (${formatMonthLabel(months[0])})`;
@@ -304,8 +314,19 @@
       document.getElementById("totalPayout").textContent = "₹" + payout.toLocaleString("en-IN", { maximumFractionDigits: 2 });
       document.getElementById("last-status").textContent = `Showing ${data.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} summarized groups`;
 
-      renderPivotTable(data, "reason2", "Reason2", "reasonPivotTable");
-      renderPivotTable(data, "analytic_super_category", "Super Category", "scPivotTable");
+      // Exclude placeholder "N/A" history rows from the opposite pivot table so nothing double-counts
+      renderPivotTable(
+        data.filter(d => d.reason2 !== "N/A" || d.month === TARGET_MONTH),
+        "reason2",
+        "Reason2",
+        "reasonPivotTable"
+      );
+      renderPivotTable(
+        data.filter(d => d.analytic_super_category !== "N/A" || d.month === TARGET_MONTH),
+        "analytic_super_category",
+        "Super Category",
+        "scPivotTable"
+      );
       try { renderCharts(data); } catch (e) { console.warn("Charts skipped:", e); }
 
       document.getElementById("tableBody").innerHTML = data.map(d => `
