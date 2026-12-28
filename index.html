@@ -303,7 +303,10 @@
     function render(data) {
       const claims = data.reduce((s, d) => s + (Number(d.total_claims) || 0), 0);
       const units = data.reduce((s, d) => s + (Number(d.total_units) || 0), 0);
-      const payout = data.reduce((s, d) => s + (Number(d.total_payout) || 0), 0);
+      // Exclude duplicate sc_history rows from KPI total payout (use reason_history + Nov'26 only)
+      const payout = data
+        .filter(d => d.reason2 !== "N/A" || d.month === TARGET_MONTH)
+        .reduce((s, d) => s + (Number(d.total_payout) || 0), 0);
 
       document.getElementById("totalClaims").textContent = claims.toLocaleString("en-IN");
       document.getElementById("totalUnits").textContent = units.toLocaleString("en-IN");
@@ -373,10 +376,18 @@
       data.forEach(d => {
         const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason2 || "N/A";
         const val = Number(d.total_payout) || 0, clm = Number(d.total_claims) || 0;
-        monthPayout[m] = (monthPayout[m] || 0) + val;
-        monthClaims[m] = (monthClaims[m] || 0) + clm;
-        catMap[c] = (catMap[c] || 0) + val;
-        reasonMap[r] = (reasonMap[r] || 0) + val;
+        const isNov = m === TARGET_MONTH;
+
+        // Avoid double-counting Jan-Oct payout in the trend line
+        if (r !== "N/A" || isNov) {
+          monthPayout[m] = (monthPayout[m] || 0) + val;
+          monthClaims[m] = (monthClaims[m] || 0) + clm;
+          reasonMap[r] = (reasonMap[r] || 0) + val;
+        }
+        // Only add real Super Categories to the SC bar chart
+        if (c !== "N/A" || isNov) {
+          catMap[c] = (catMap[c] || 0) + val;
+        }
       });
 
       const sortedMonths = Object.keys(monthPayout).sort();
