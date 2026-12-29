@@ -248,7 +248,7 @@
     function populateFilters(data) {
       fillSelect("categoryFilter", data.map(d => d.analytic_super_category));
       fillSelect("monthFilter", data.map(d => d.month));
-      fillSelect("reasonFilter", data.map(d => d.reason));
+      fillSelect("reasonFilter", data.map(d => d.reason2 ?? d.reason));
       fillSelect("profileFilter", data.map(d => d.service_profile));
       fillSelect("returnTypeFilter", data.map(d => d.return_type));
       fillSelect("sellerIdFilter", data.map(d => d.seller_id));
@@ -265,7 +265,7 @@
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
-        (reason === "ALL" || d.reason === reason) &&
+        (reason === "ALL" || (d.reason2 ?? d.reason) === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
         (ret === "ALL" || d.return_type === ret) &&
         (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
@@ -283,15 +283,15 @@
       document.getElementById("totalPayout").textContent = "₹" + (payout / 1e7).toFixed(2) + " Cr";
       document.getElementById("last-status").textContent = `Showing ${data.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} summarized groups`;
 
-      renderPivotTable(data, "reason", "Reason", "reasonPivotTable");
-      renderPivotTable(data, "analytic_super_category", "Super Category", "scPivotTable");
+      renderPivotTable(data, d => d.reason2 ?? d.reason ?? "N/A", "Reason", "reasonPivotTable");
+      renderPivotTable(data, d => d.analytic_super_category || "N/A", "Super Category", "scPivotTable");
       try { renderCharts(data); } catch (e) { console.warn("Charts skipped:", e); }
 
       document.getElementById("tableBody").innerHTML = data.map(d => `
         <tr>
           <td>${d.month ?? "-"}</td>
           <td>${d.analytic_super_category ?? "-"}</td>
-          <td>${d.reason ?? "-"}</td>
+          <td>${d.reason2 ?? d.reason ?? "-"}</td>
           <td>${d.service_profile ?? "-"}</td>
           <td>${d.return_type ?? "N/A"}</td>
           <td>${d.seller_id ?? "N/A"}</td>
@@ -302,13 +302,14 @@
       `).join("");
     }
 
-    function renderPivotTable(data, keyField, keyLabel, tableId) {
+    function renderPivotTable(data, keyGetter, keyLabel, tableId) {
       const months = [...new Set(data.map(d => d.month).filter(Boolean))].sort();
       const pivot = {}, monthTotals = {};
       months.forEach(m => (monthTotals[m] = 0));
 
       data.forEach(d => {
-        const key = d[keyField] || "N/A", m = d.month, val = Number(d.total_payout) || 0;
+        const key = (typeof keyGetter === "function" ? keyGetter(d) : d[keyGetter]) || "N/A";
+        const m = d.month, val = Number(d.total_payout) || 0;
         if (!pivot[key]) pivot[key] = {};
         pivot[key][m] = (pivot[key][m] || 0) + val;
         if (m) monthTotals[m] += val;
@@ -333,7 +334,7 @@
     function renderCharts(data) {
       const monthPayout = {}, monthClaims = {}, catMap = {}, reasonMap = {};
       data.forEach(d => {
-        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason || "N/A";
+        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason2 ?? d.reason ?? "N/A";
         const val = Number(d.total_payout) || 0, clm = Number(d.total_claims) || 0;
         monthPayout[m] = (monthPayout[m] || 0) + val;
         monthClaims[m] = (monthClaims[m] || 0) + clm;
