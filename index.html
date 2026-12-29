@@ -80,7 +80,7 @@
     <div class="filter-bar">
       <select id="categoryFilter"><option value="ALL">Super Cat (All)</option></select>
       <select id="monthFilter"><option value="ALL">Month (All)</option></select>
-      <select id="reasonFilter"><option value="ALL">Reason2 (All)</option></select>
+      <select id="reasonFilter"><option value="ALL">Reason (All)</option></select>
       <select id="profileFilter"><option value="ALL">Service Profile (All)</option></select>
       <select id="returnTypeFilter"><option value="ALL">Return Type (All)</option></select>
       <select id="sellerIdFilter"><option value="ALL">Seller ID (All)</option></select>
@@ -93,7 +93,7 @@
     </div>
 
     <div id="tab-spf" class="tab-panel active">
-      <div class="section-title">Reason2 wise payout</div>
+      <div class="section-title">Reason wise payout</div>
       <div class="table-wrapper"><table class="blue-pivot" id="reasonPivotTable"></table></div>
       <div class="section-title">SC wise payout</div>
       <div class="table-wrapper"><table class="blue-pivot" id="scPivotTable"></table></div>
@@ -110,7 +110,7 @@
           <div class="chart-box"><canvas id="categoryChart"></canvas></div>
         </div>
         <div class="chart-card">
-          <h2>Reason2 Wise Payout (₹ Lakhs)</h2>
+          <h2>Reason Wise Payout (₹ Lakhs)</h2>
           <div class="chart-box"><canvas id="reasonChart"></canvas></div>
         </div>
       </div>
@@ -120,7 +120,7 @@
       <div class="table-wrapper">
         <table class="detail-table">
           <thead>
-            <tr><th>Month</th><th>Category</th><th>Reason2</th><th>Service Profile</th><th>Return Type</th><th>Seller ID</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
+            <tr><th>Month</th><th>Category</th><th>Reason</th><th>Service Profile</th><th>Return Type</th><th>Seller ID</th><th>Claims</th><th>Units</th><th>Payout (₹)</th></tr>
           </thead>
           <tbody id="tableBody"></tbody>
         </table>
@@ -141,9 +141,6 @@
   <script>
     const DATA_URL = "./data/dashboard_data.json";
     const SELLER_DATA_URL = "./data/seller_monthly.json";
-    const REASON_HISTORY_URL = "./data/reason_history.json";
-    const SC_HISTORY_URL = "./data/sc_history.json";
-    const TARGET_MONTH = "2026-11";
     let allData = [];
     let sellerMonthlyData = { months: [], sellers: [] };
     let trendChartInstance = null, categoryChartInstance = null, reasonChartInstance = null;
@@ -171,30 +168,7 @@
       try {
         const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${DATA_URL}`);
-        const rawData = await res.json();
-
-        // Keep November 2026 detailed data
-        const novData = rawData.filter(d => d.month === TARGET_MONTH);
-
-        // Load Jan'26 - Oct'26 Reason2 history from Scat_Reason_View (optional)
-        let histData = [];
-        try {
-          const hRes = await fetch(`${REASON_HISTORY_URL}?v=${Date.now()}`);
-          if (hRes.ok) histData = await hRes.json();
-        } catch (e) {
-          console.warn("No reason_history.json loaded:", e);
-        }
-
-        // Load Jan'26 - Oct'26 Super Category history from Scat_Reason_View (C38:Q63)
-        let scHistData = [];
-        try {
-          const scRes = await fetch(`${SC_HISTORY_URL}?v=${Date.now()}`);
-          if (scRes.ok) scHistData = await scRes.json();
-        } catch (e) {
-          console.warn("No sc_history.json loaded:", e);
-        }
-
-        allData = [...histData, ...scHistData, ...novData];
+        allData = await res.json();
 
         const months = [...new Set(allData.map(d => d.month).filter(Boolean))].sort();
         if (months.length === 1) document.getElementById("dashboardTitle").textContent = `SPF Dashboard (${formatMonthLabel(months[0])})`;
@@ -218,7 +192,6 @@
         }
         sellerMonthlyData = await res.json();
         const allMonths = sellerMonthlyData.months || [];
-        // Keep Jan'26 through Nov'26
         sellerMonthlyData.months = allMonths.filter(m => {
           const ml = String(m).toLowerCase();
           return ml.includes("26") || ml.startsWith("2026-");
@@ -275,7 +248,7 @@
     function populateFilters(data) {
       fillSelect("categoryFilter", data.map(d => d.analytic_super_category));
       fillSelect("monthFilter", data.map(d => d.month));
-      fillSelect("reasonFilter", data.map(d => d.reason2));
+      fillSelect("reasonFilter", data.map(d => d.reason));
       fillSelect("profileFilter", data.map(d => d.service_profile));
       fillSelect("returnTypeFilter", data.map(d => d.return_type));
       fillSelect("sellerIdFilter", data.map(d => d.seller_id));
@@ -292,7 +265,7 @@
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
-        (reason === "ALL" || d.reason2 === reason) &&
+        (reason === "ALL" || d.reason === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
         (ret === "ALL" || d.return_type === ret) &&
         (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
@@ -303,36 +276,22 @@
     function render(data) {
       const claims = data.reduce((s, d) => s + (Number(d.total_claims) || 0), 0);
       const units = data.reduce((s, d) => s + (Number(d.total_units) || 0), 0);
-      // Exclude duplicate sc_history rows from KPI total payout (use reason_history + Nov'26 only)
-      const payout = data
-        .filter(d => d.reason2 !== "N/A" || d.month === TARGET_MONTH)
-        .reduce((s, d) => s + (Number(d.total_payout) || 0), 0);
+      const payout = data.reduce((s, d) => s + (Number(d.total_payout) || 0), 0);
 
       document.getElementById("totalClaims").textContent = claims.toLocaleString("en-IN");
       document.getElementById("totalUnits").textContent = units.toLocaleString("en-IN");
-       document.getElementById("totalPayout").textContent = "₹" + (payout / 1e7).toFixed(2) + " Cr";
+      document.getElementById("totalPayout").textContent = "₹" + (payout / 1e7).toFixed(2) + " Cr";
       document.getElementById("last-status").textContent = `Showing ${data.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} summarized groups`;
 
-      // Exclude placeholder "N/A" history rows from the opposite pivot table so nothing double-counts
-      renderPivotTable(
-        data.filter(d => d.reason2 !== "N/A" || d.month === TARGET_MONTH),
-        "reason2",
-        "Reason2",
-        "reasonPivotTable"
-      );
-      renderPivotTable(
-        data.filter(d => d.analytic_super_category !== "N/A" || d.month === TARGET_MONTH),
-        "analytic_super_category",
-        "Super Category",
-        "scPivotTable"
-      );
+      renderPivotTable(data, "reason", "Reason", "reasonPivotTable");
+      renderPivotTable(data, "analytic_super_category", "Super Category", "scPivotTable");
       try { renderCharts(data); } catch (e) { console.warn("Charts skipped:", e); }
 
       document.getElementById("tableBody").innerHTML = data.map(d => `
         <tr>
           <td>${d.month ?? "-"}</td>
           <td>${d.analytic_super_category ?? "-"}</td>
-          <td>${d.reason2 ?? "-"}</td>
+          <td>${d.reason ?? "-"}</td>
           <td>${d.service_profile ?? "-"}</td>
           <td>${d.return_type ?? "N/A"}</td>
           <td>${d.seller_id ?? "N/A"}</td>
@@ -361,7 +320,7 @@
 
       document.getElementById(tableId).innerHTML = `
         <thead>
-          <tr class="sub-banner"><th colspan="${months.length + 1}">Month / SPF_Payout (Cr / 10^7)</th></tr>
+          <tr class="sub-banner"><th colspan="${months.length + 1}">Month / SPF_Payout (Cr)</th></tr>
           <tr><th>${keyLabel}</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
         </thead>
         <tbody>
@@ -374,20 +333,12 @@
     function renderCharts(data) {
       const monthPayout = {}, monthClaims = {}, catMap = {}, reasonMap = {};
       data.forEach(d => {
-        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason2 || "N/A";
+        const m = d.month || "Unknown", c = d.analytic_super_category || "N/A", r = d.reason || "N/A";
         const val = Number(d.total_payout) || 0, clm = Number(d.total_claims) || 0;
-        const isNov = m === TARGET_MONTH;
-
-        // Avoid double-counting Jan-Oct payout in the trend line
-        if (r !== "N/A" || isNov) {
-          monthPayout[m] = (monthPayout[m] || 0) + val;
-          monthClaims[m] = (monthClaims[m] || 0) + clm;
-          reasonMap[r] = (reasonMap[r] || 0) + val;
-        }
-        // Only add real Super Categories to the SC bar chart
-        if (c !== "N/A" || isNov) {
-          catMap[c] = (catMap[c] || 0) + val;
-        }
+        monthPayout[m] = (monthPayout[m] || 0) + val;
+        monthClaims[m] = (monthClaims[m] || 0) + clm;
+        catMap[c] = (catMap[c] || 0) + val;
+        reasonMap[r] = (reasonMap[r] || 0) + val;
       });
 
       const sortedMonths = Object.keys(monthPayout).sort();
