@@ -128,13 +128,16 @@
     </div>
 
     <div id="tab-sellers" class="tab-panel">
-      <div class="section-title">Seller Monthly Payout (Jan'26 - Nov'26)</div>
       <div class="seller-toolbar">
         <span id="sellerStatus">Loading seller data...</span>
         <input id="sellerSearch" type="text" placeholder="Search Seller Name or Seller ID..." />
       </div>
 
-      <div class="table-wrapper"><table class="detail-table" id="sellerPctTable"></table></div>
+      <div class="section-title">Seller ID wise payout</div>
+      <div class="table-wrapper"><table class="blue-pivot" id="sellerPayoutTable"></table></div>
+
+      <div class="section-title">Seller ID wise payout %</div>
+      <div class="table-wrapper"><table class="blue-pivot" id="sellerPctTable"></table></div>
     </div>
   </div>
 
@@ -216,37 +219,46 @@
     function renderSellerTables(query) {
       const { months = [], sellers = [] } = sellerMonthlyData;
 
-      // 1. Find the row that contains the real month labels ("Jan'26", "Feb'26", etc.)
-      const headerRow = sellers.find(r =>
+      // Split into Payout (Cr) and Payout % sections at the "Payout%" marker row
+      const pctMarkerIdx = sellers.findIndex(r =>
+        String(r.seller_id || "").toLowerCase().includes("payout%") ||
+        String(r.name || "").toLowerCase().includes("payout%")
+      );
+
+      const rawPayoutSection = pctMarkerIdx >= 0 ? sellers.slice(0, pctMarkerIdx) : sellers;
+      const rawPctSection = pctMarkerIdx >= 0 ? sellers.slice(pctMarkerIdx + 1) : [];
+
+      const isHeaderRow = r =>
         String(r.name || "").toLowerCase().includes("seller name") ||
-        String(r.seller_id || "").toLowerCase().includes("seller_id")
-      );
+        String(r.seller_id || "").toLowerCase().includes("seller_id");
 
-      // 2. Find the Grand Total row
-      const grandTotalRow = sellers.find(r =>
-        String(r.name || "").toLowerCase().includes("payout") &&
-        String(r.seller_id || "").toLowerCase().includes("grand total")
-      ) || sellers.find(r =>
-        String(r.seller_id || "").toLowerCase().includes("grand total")
-      );
+      const isGrandTotalRow = r =>
+        String(r.seller_id || "").toLowerCase().includes("grand total") ||
+        String(r.name || "").toLowerCase().includes("grand total");
 
-      // 3. Keep only real seller rows (exclude the header & grand total rows)
-      const dataRows = sellers.filter(r => r !== headerRow && r !== grandTotalRow);
-
-      const filtered = query
-        ? dataRows.filter(r =>
-            String(r.name || "").toLowerCase().includes(query) ||
-            String(r.seller_id || "").toLowerCase().includes(query)
-          )
-        : dataRows;
-
-      // Use real month labels (Jan'26, Feb'26...) from headerRow if found
+      // Header labels (Jan'26 - Nov'26)
+      const headerRow = rawPayoutSection.find(isHeaderRow) || rawPctSection.find(isHeaderRow);
       const headerLabels = months.map(m =>
         headerRow && headerRow.values?.[m] ? headerRow.values[m] : formatMonthLabel(m)
       );
 
-      document.getElementById("sellerPctTable").innerHTML = `
+      // Extract Grand Total row and clean data rows
+      const grandTotalRow = rawPayoutSection.find(isGrandTotalRow);
+      const payoutRows = rawPayoutSection.filter(r => !isHeaderRow(r) && !isGrandTotalRow(r));
+      const pctRows = rawPctSection.filter(r => !isHeaderRow(r) && !isGrandTotalRow(r));
+
+      const matchesQuery = r =>
+        !query ||
+        String(r.name || "").toLowerCase().includes(query) ||
+        String(r.seller_id || "").toLowerCase().includes(query);
+
+      const filteredPayout = payoutRows.filter(matchesQuery);
+      const filteredPct = pctRows.filter(matchesQuery);
+
+      // 1. Render Seller ID wise payout (Cr)
+      document.getElementById("sellerPayoutTable").innerHTML = `
         <thead>
+          <tr class="sub-banner"><th colspan="${months.length + 2}">Month / SPF_Payout (Cr)</th></tr>
           <tr>
             <th>Seller Name</th>
             <th>Seller ID</th>
@@ -254,25 +266,46 @@
           </tr>
         </thead>
         <tbody>
-          ${filtered.map(r => `
+          ${filteredPayout.map(r => `
             <tr>
-              <td><strong>${r.name ?? "-"}</strong></td>
+              <td>${r.name ?? "-"}</td>
               <td>${r.seller_id ?? "-"}</td>
               ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
             </tr>
           `).join("")}
           ${grandTotalRow ? `
-            <tr style="background:#0d47a1; color:#ffd600; font-weight:800;">
-              <td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.name ?? "Payout"}</strong></td>
-              <td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.seller_id ?? "Grand Total"}</strong></td>
-              ${months.map(m => `<td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.values?.[m] ?? "-"}</strong></td>`).join("")}
+            <tr class="grand-total">
+              <td>${grandTotalRow.name ?? "Payout"}</td>
+              <td>${grandTotalRow.seller_id ?? "Grand Total"}</td>
+              ${months.map(m => `<td>${grandTotalRow.values?.[m] ?? "-"}</td>`).join("")}
             </tr>
           ` : ""}
         </tbody>
       `;
 
+      // 2. Render Seller ID wise payout %
+      document.getElementById("sellerPctTable").innerHTML = `
+        <thead>
+          <tr class="sub-banner"><th colspan="${months.length + 2}">Month / SPF_Payout (%)</th></tr>
+          <tr>
+            <th>Seller Name</th>
+            <th>Seller ID</th>
+            ${headerLabels.map(label => `<th>${label}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${filteredPct.map(r => `
+            <tr>
+              <td>${r.name ?? "-"}</td>
+              <td>${r.seller_id ?? "-"}</td>
+              ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
       document.getElementById("sellerStatus").textContent =
-        `Showing ${filtered.length.toLocaleString("en-IN")} of ${dataRows.length.toLocaleString("en-IN")} sellers`;
+        `Showing ${filteredPayout.length.toLocaleString("en-IN")} of ${payoutRows.length.toLocaleString("en-IN")} sellers`;
     }
 
     function fillSelect(id, values) {
