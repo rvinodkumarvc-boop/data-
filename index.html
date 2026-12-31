@@ -191,6 +191,18 @@
       }
     }
 
+    function isHeaderRow(r) {
+      const n = String(r.name || "").toLowerCase();
+      const id = String(r.seller_id || "").toLowerCase();
+      return n.includes("seller name") || id.includes("seller_id");
+    }
+
+    function isGrandTotalRow(r) {
+      const n = String(r.name || "").toLowerCase();
+      const id = String(r.seller_id || "").toLowerCase();
+      return id.includes("grand total") || n.includes("grand total");
+    }
+
     async function loadSellerMonthly() {
       const statusEl = document.getElementById("sellerStatus");
       try {
@@ -206,14 +218,68 @@
           const ml = String(m).toLowerCase();
           return (ml.includes("26") || ml.startsWith("2026-")) && !ml.includes("dec");
         });
+
+        // Populate top Seller ID dropdown from seller_monthly.json
+        populateSellerDropdown();
+
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
-          renderSellerTables(e.target.value.trim().toLowerCase());
+          const q = e.target.value.trim().toLowerCase();
+          if (!q) document.getElementById("sellerIdFilter").value = "ALL";
+          renderSellerTables(q);
         });
       } catch (err) {
         statusEl.textContent = "Seller monthly data not available yet.";
         console.warn("Seller monthly tab skipped:", err);
       }
+    }
+
+    function populateSellerDropdown() {
+      const sel = document.getElementById("sellerIdFilter");
+      const { sellers = [] } = sellerMonthlyData;
+
+      const pctMarkerIdx = sellers.findIndex(r =>
+        String(r.seller_id || "").toLowerCase().includes("payout%") ||
+        String(r.name || "").toLowerCase().includes("payout%")
+      );
+      const rawPayoutSection = pctMarkerIdx >= 0 ? sellers.slice(0, pctMarkerIdx) : sellers;
+      const validSellers = rawPayoutSection.filter(r =>
+        !isHeaderRow(r) && !isGrandTotalRow(r) && r.seller_id && r.seller_id !== "-"
+      );
+
+      // Deduplicate and sort by Seller Name
+      const seen = new Set();
+      const uniqueSellers = [];
+      validSellers.forEach(r => {
+        if (!seen.has(r.seller_id)) {
+          seen.add(r.seller_id);
+          uniqueSellers.push(r);
+        }
+      });
+      uniqueSellers.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+
+      sel.innerHTML = `<option value="ALL">Seller ID (All)</option>`;
+      uniqueSellers.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r.seller_id;
+        opt.textContent = r.name && r.name !== "-" ? `${r.name} (${r.seller_id})` : r.seller_id;
+        sel.appendChild(opt);
+      });
+
+      sel.addEventListener("change", () => {
+        const val = sel.value;
+        const searchEl = document.getElementById("sellerSearch");
+        if (val === "ALL") {
+          searchEl.value = "";
+          renderSellerTables("");
+        } else {
+          searchEl.value = val;
+          renderSellerTables(val.toLowerCase());
+          // Jump straight to the Seller Payout tab
+          const sellerTabBtn = document.querySelector(".nav-tab[onclick*=\"'sellers'\"]");
+          if (sellerTabBtn) switchTab("sellers", sellerTabBtn);
+        }
+      });
     }
 
     function renderSellerTables(query) {
@@ -227,14 +293,6 @@
 
       const rawPayoutSection = pctMarkerIdx >= 0 ? sellers.slice(0, pctMarkerIdx) : sellers;
       const rawPctSection = pctMarkerIdx >= 0 ? sellers.slice(pctMarkerIdx + 1) : [];
-
-      const isHeaderRow = r =>
-        String(r.name || "").toLowerCase().includes("seller name") ||
-        String(r.seller_id || "").toLowerCase().includes("seller_id");
-
-      const isGrandTotalRow = r =>
-        String(r.seller_id || "").toLowerCase().includes("grand total") ||
-        String(r.name || "").toLowerCase().includes("grand total");
 
       // Header labels (Jan'26 - Nov'26)
       const headerRow = rawPayoutSection.find(isHeaderRow) || rawPctSection.find(isHeaderRow);
@@ -325,7 +383,7 @@
       fillSelect("reasonFilter", data.map(d => d.reason2 ?? d.reason));
       fillSelect("profileFilter", data.map(d => d.service_profile));
       fillSelect("returnTypeFilter", data.map(d => d.return_type));
-      fillSelect("sellerIdFilter", data.map(d => d.seller_id));
+      // sellerIdFilter is populated separately from seller_monthly.json
     }
 
     function applyFilters() {
@@ -334,15 +392,13 @@
       const reason = document.getElementById("reasonFilter").value;
       const prof = document.getElementById("profileFilter").value;
       const ret = document.getElementById("returnTypeFilter").value;
-      const sid = document.getElementById("sellerIdFilter").value;
 
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
         (reason === "ALL" || (d.reason2 ?? d.reason) === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
-        (ret === "ALL" || d.return_type === ret) &&
-        (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
+        (ret === "ALL" || d.return_type === ret)
       );
       render(filtered);
     }
