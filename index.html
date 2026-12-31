@@ -104,6 +104,10 @@
         <h2>Monthly Payout &amp; Claims Trend</h2>
         <div class="trend-box"><canvas id="trendChart"></canvas></div>
       </div>
+      <div class="trend-card">
+        <h2>Payout Funnel (Reason Wise, ₹ Cr)</h2>
+        <div class="chart-box"><canvas id="funnelChart"></canvas></div>
+      </div>
       <div class="charts-grid">
         <div class="chart-card">
           <h2>Super Category Wise Payout (₹ Lakhs)</h2>
@@ -146,7 +150,7 @@
     const SELLER_DATA_URL = "./data/seller_monthly.json";
     let allData = [];
     let sellerMonthlyData = { months: [], sellers: [] };
-    let trendChartInstance = null, categoryChartInstance = null, reasonChartInstance = null;
+    let trendChartInstance = null, categoryChartInstance = null, reasonChartInstance = null, funnelChartInstance = null;
     const BAR_COLORS = ["#1565c0","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#f97316","#6366f1","#14b8a6","#84cc16","#e11d48"];
 
     function formatMonthLabel(ym) {
@@ -496,6 +500,57 @@
           scales: {
             y: { type: "linear", position: "left", title: { display: true, text: "Payout (₹ Cr)" }, beginAtZero: true },
             y1: { type: "linear", position: "right", title: { display: true, text: "Claims" }, grid: { drawOnChartArea: false }, beginAtZero: true }
+          }
+        }
+      });
+
+      // Centered Funnel Chart (Top 8 Reasons by Payout in ₹ Cr)
+      const funnelData = Object.entries(reasonMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+      const funnelValues = funnelData.map(x => +(x[1] / 1e7).toFixed(2));
+      const maxVal = Math.max(...funnelValues, 1);
+
+      if (funnelChartInstance) funnelChartInstance.destroy();
+      funnelChartInstance = new Chart(document.getElementById("funnelChart"), {
+        type: "bar",
+        data: {
+          labels: funnelData.map(x => `${x[0]} (₹${(x[1] / 1e7).toFixed(2)} Cr)`),
+          datasets: [{
+            label: "Payout (₹ Cr)",
+            data: funnelValues.map(v => [-v / 2, v / 2]),
+            backgroundColor: BAR_COLORS.slice(0, funnelData.length),
+            borderRadius: 6,
+            barPercentage: 0.9,
+            categoryPercentage: 0.85
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const v = funnelValues[ctx.dataIndex];
+                  const pct = ((v / (funnelValues.reduce((a, b) => a + b, 0) || 1)) * 100).toFixed(1);
+                  return `₹${v.toFixed(2)} Cr (${pct}% of shown payout)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: -maxVal / 2 * 1.05,
+              max: maxVal / 2 * 1.05,
+              display: false
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { weight: "bold", size: 12 }, color: "#1e293b" }
+            }
           }
         }
       });
