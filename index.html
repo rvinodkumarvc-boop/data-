@@ -250,22 +250,22 @@
         !isHeaderRow(r) && !isGrandTotalRow(r) && r.seller_id && r.seller_id !== "-"
       );
 
-      // Deduplicate and sort by Seller Name
+      // Deduplicate and sort by Seller ID
       const seen = new Set();
-      const uniqueSellers = [];
+      const uniqueIds = [];
       validSellers.forEach(r => {
         if (!seen.has(r.seller_id)) {
           seen.add(r.seller_id);
-          uniqueSellers.push(r);
+          uniqueIds.push(r.seller_id);
         }
       });
-      uniqueSellers.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      uniqueIds.sort((a, b) => String(a).localeCompare(String(b)));
 
       sel.innerHTML = `<option value="ALL">Seller ID (All)</option>`;
-      uniqueSellers.forEach(r => {
+      uniqueIds.forEach(id => {
         const opt = document.createElement("option");
-        opt.value = r.seller_id;
-        opt.textContent = r.name && r.name !== "-" ? `${r.name} (${r.seller_id})` : r.seller_id;
+        opt.value = id;
+        opt.textContent = id;
         sel.appendChild(opt);
       });
 
