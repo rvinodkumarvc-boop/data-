@@ -215,16 +215,43 @@
 
     function renderSellerTables(query) {
       const { months = [], sellers = [] } = sellerMonthlyData;
+
+      // 1. Find the row that contains the real month labels ("Jan'26", "Feb'26", etc.)
+      const headerRow = sellers.find(r =>
+        String(r.name || "").toLowerCase().includes("seller name") ||
+        String(r.seller_id || "").toLowerCase().includes("seller_id")
+      );
+
+      // 2. Find the Grand Total row
+      const grandTotalRow = sellers.find(r =>
+        String(r.name || "").toLowerCase().includes("payout") &&
+        String(r.seller_id || "").toLowerCase().includes("grand total")
+      ) || sellers.find(r =>
+        String(r.seller_id || "").toLowerCase().includes("grand total")
+      );
+
+      // 3. Keep only real seller rows (exclude the header & grand total rows)
+      const dataRows = sellers.filter(r => r !== headerRow && r !== grandTotalRow);
+
       const filtered = query
-        ? sellers.filter(r =>
+        ? dataRows.filter(r =>
             String(r.name || "").toLowerCase().includes(query) ||
             String(r.seller_id || "").toLowerCase().includes(query)
           )
-        : sellers;
+        : dataRows;
+
+      // Use real month labels (Jan'26, Feb'26...) from headerRow if found
+      const headerLabels = months.map(m =>
+        headerRow && headerRow.values?.[m] ? headerRow.values[m] : formatMonthLabel(m)
+      );
 
       document.getElementById("sellerPctTable").innerHTML = `
         <thead>
-          <tr><th>Seller Name</th><th>Seller ID</th>${months.map(m => `<th>${formatMonthLabel(m)}</th>`).join("")}</tr>
+          <tr>
+            <th>Seller Name</th>
+            <th>Seller ID</th>
+            ${headerLabels.map(label => `<th>${label}</th>`).join("")}
+          </tr>
         </thead>
         <tbody>
           ${filtered.map(r => `
@@ -234,11 +261,18 @@
               ${months.map(m => `<td>${r.values?.[m] ?? "-"}</td>`).join("")}
             </tr>
           `).join("")}
+          ${grandTotalRow ? `
+            <tr style="background:#0d47a1; color:#ffd600; font-weight:800;">
+              <td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.name ?? "Payout"}</strong></td>
+              <td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.seller_id ?? "Grand Total"}</strong></td>
+              ${months.map(m => `<td style="color:#ffd600; border-top:2px solid #ffca28;"><strong>${grandTotalRow.values?.[m] ?? "-"}</strong></td>`).join("")}
+            </tr>
+          ` : ""}
         </tbody>
       `;
 
       document.getElementById("sellerStatus").textContent =
-        `Showing ${filtered.length.toLocaleString("en-IN")} of ${sellers.length.toLocaleString("en-IN")} sellers`;
+        `Showing ${filtered.length.toLocaleString("en-IN")} of ${dataRows.length.toLocaleString("en-IN")} sellers`;
     }
 
     function fillSelect(id, values) {
