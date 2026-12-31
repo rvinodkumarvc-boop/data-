@@ -168,7 +168,13 @@
       try {
         const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status} loading ${DATA_URL}`);
-        allData = await res.json();
+        const rawData = await res.json();
+
+        // Exclude Dec'26 so only Jan'26 - Nov'26 are shown
+        allData = rawData.filter(d => {
+          const ml = String(d.month || "").toLowerCase();
+          return ml !== "2026-12" && !ml.includes("dec");
+        });
 
         const months = [...new Set(allData.map(d => d.month).filter(Boolean))].sort();
         if (months.length === 1) document.getElementById("dashboardTitle").textContent = `SPF Dashboard (${formatMonthLabel(months[0])})`;
@@ -192,9 +198,10 @@
         }
         sellerMonthlyData = await res.json();
         const allMonths = sellerMonthlyData.months || [];
+        // Keep only Jan'26 - Nov'26 (exclude Dec'26)
         sellerMonthlyData.months = allMonths.filter(m => {
           const ml = String(m).toLowerCase();
-          return ml.includes("26") || ml.startsWith("2026-");
+          return (ml.includes("26") || ml.startsWith("2026-")) && !ml.includes("dec");
         });
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
