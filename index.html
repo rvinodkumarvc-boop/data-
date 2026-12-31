@@ -225,7 +225,10 @@
         renderSellerTables("");
         document.getElementById("sellerSearch").addEventListener("input", e => {
           const q = e.target.value.trim().toLowerCase();
-          if (!q) document.getElementById("sellerIdFilter").value = "ALL";
+          if (!q) {
+            document.getElementById("sellerIdFilter").value = "ALL";
+            applyFilters();
+          }
           renderSellerTables(q);
         });
       } catch (err) {
@@ -269,16 +272,18 @@
       sel.addEventListener("change", () => {
         const val = sel.value;
         const searchEl = document.getElementById("sellerSearch");
+
+        // Update Seller Payout tab tables
         if (val === "ALL") {
           searchEl.value = "";
           renderSellerTables("");
         } else {
           searchEl.value = val;
           renderSellerTables(val.toLowerCase());
-          // Jump straight to the Seller Payout tab
-          const sellerTabBtn = document.querySelector(".nav-tab[onclick*=\"'sellers'\"]");
-          if (sellerTabBtn) switchTab("sellers", sellerTabBtn);
         }
+
+        // Update SPF Payout Matrix, KPI cards, Charts, and Detailed Data (stay on current tab)
+        applyFilters();
       });
     }
 
@@ -392,13 +397,15 @@
       const reason = document.getElementById("reasonFilter").value;
       const prof = document.getElementById("profileFilter").value;
       const ret = document.getElementById("returnTypeFilter").value;
+      const sid = document.getElementById("sellerIdFilter").value;
 
       const filtered = allData.filter(d =>
         (cat === "ALL" || d.analytic_super_category === cat) &&
         (month === "ALL" || d.month === month) &&
         (reason === "ALL" || (d.reason2 ?? d.reason) === reason) &&
         (prof === "ALL" || d.service_profile === prof) &&
-        (ret === "ALL" || d.return_type === ret)
+        (ret === "ALL" || d.return_type === ret) &&
+        (sid === "ALL" || String(d.seller_id ?? "N/A") === sid)
       );
       render(filtered);
     }
